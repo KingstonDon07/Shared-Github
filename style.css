@@ -8,35 +8,351 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  align-items: center;
   font-family: system-ui, sans-serif;
-  background: #f9f3b5;
-  color: #fdac81;
+  background: #000000;
+  color: #ffffff;
+}
+
+body.race-page {
+  background: #ffffff;
+  color: #000000;
+}
+
+header {
+  text-align: center;
+  padding: 2rem 1rem 1rem;
 }
 
 h1 {
-  text-align: center;
-  padding: 2rem 1rem;
   font-size: 3rem;
+  line-height: 1.1;
 }
 
-h2 {
+header p {
+  margin-top: 0.6rem;
+  color: #b7b7b7;
+}
+
+.number-input {
+  display: block;
+  width: calc(4ch + 1rem + 2px);
+  margin: 0.75rem auto 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #c8c8c8;
+  border-radius: 0.25rem;
+  background: #ffffff;
+  color: #000000;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  padding: 2rem 2rem;
-  font-size: 0.5rem;
+}
+
+body.is-transitioning {
+  overflow: hidden;
+  cursor: none;
+  user-select: none;
+}
+
+body.is-transitioning *,
+body.is-transitioning *::before,
+body.is-transitioning *::after {
+  cursor: none !important;
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
+.page-freeze {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  background: transparent;
+  cursor: none;
+}
+
+.page-freeze[hidden] {
+  display: none;
+}
+
+.code-error {
+  margin-top: 0.45rem;
+  color: #ff0000;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.code-error[hidden] {
+  display: none;
+}
+
+.code-error.is-vibrating {
+  animation: incorrect-key-vibrate 110ms linear 6;
+}
+
+@keyframes incorrect-key-vibrate {
+  0%, 100% {
+    transform: translateX(0) rotate(0);
+  }
+
+  20%, 60% {
+    transform: translate(-2px, -6px) rotate(-1deg);
+  }
+
+  40%, 80% {
+    transform: translate(2px, 6px) rotate(1deg);
+  }
 }
 
 main {
   flex: 1;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  padding: 1rem 1rem 3rem;
+  gap: clamp(1rem, 4vw, 3rem);
+  width: 100%;
+  padding: 0.5rem 1rem 1rem;
 }
 
-img {
+.race-page main {
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2rem 1rem 1rem;
+}
+
+.race-page h1 {
+  color: #000000;
+  text-align: center;
+}
+
+.scene {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(96vw, 72vh);
+  aspect-ratio: 379 / 426;
+  overflow: visible;
+  background: transparent;
+  touch-action: none;
+}
+
+.background-dialogue {
+  flex: 0 1 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.875rem;
+  width: min(340px, calc(100vw - 2rem));
+  max-width: min(340px, calc(100vw - 2rem));
+}
+
+.background-dialogue[hidden] {
+  display: none;
+}
+
+.background-message {
+  position: relative;
+  width: 100%;
+  padding: 1.5rem;
+  border: 1px solid rgb(83 54 28 / 20%);
+  border-radius: 1.25rem;
+  background: #fffaf2;
+  box-shadow: 0 8px 24px rgb(52 34 17 / 18%);
+  color: #2a1c10;
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.background-message::before,
+.background-message::after {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-right: 15px solid transparent;
+  border-left: 15px solid transparent;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.background-message::before {
+  bottom: -15px;
+  border-top: 15px solid rgb(83 54 28 / 20%);
+}
+
+.background-message::after {
+  bottom: -13px;
+  border-right-width: 14px;
+  border-left-width: 14px;
+  border-top: 14px solid #fffaf2;
+}
+
+.background-message.is-forming {
+  clip-path: inset(0 100% 0 0);
+  animation: form-message-box 650ms ease-out forwards;
+}
+
+.background-message-text.is-typing::after {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  background: currentColor;
+  content: "";
+  vertical-align: -0.12em;
+  animation: typing-caret 800ms steps(2, start) infinite;
+}
+
+.background-message-text mark {
+  padding: 0 0.12em;
+  border-radius: 0.2em;
+  background: #ffe16a;
+  color: #241c00;
+  font-weight: 700;
+}
+
+.talking-character {
+  position: relative;
+  flex: 0 0 auto;
+  width: min(280px, 100%);
+  aspect-ratio: 955 / 751;
+  overflow: hidden;
+}
+
+.mouth-frame {
+  position: absolute;
+  top: -52.33%;
+  left: 0;
   display: block;
-  max-width: 30vw;
-  max-height: 10vh;
-  object-fit: contain;
-  opacity: 0.05;
+  height: 207.99%;
+  width: auto;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.mouth-frame--open {
+  /* The source has extra transparent space to the left and above the character. */
+  top: -49.4%;
+  left: -28.69%;
+  opacity: 0;
+}
+
+.talking-character.is-talking .mouth-frame--closed {
+  animation: mouth-talk-closed 280ms steps(1, end) infinite;
+}
+
+.talking-character.is-talking .mouth-frame--open {
+  animation: mouth-talk-open 280ms steps(1, end) infinite;
+}
+
+@keyframes form-message-box {
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes typing-caret {
+  to {
+    visibility: hidden;
+  }
+}
+
+@keyframes mouth-talk-closed {
+  0%, 49.9% {
+    opacity: 1;
+  }
+
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mouth-talk-open {
+  0%, 49.9% {
+    opacity: 0;
+  }
+
+  50%, 100% {
+    opacity: 1;
+  }
+}
+
+.fragment-plane {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 379px;
+  height: 426px;
+  transform-origin: top left;
+}
+
+.fragment {
+  position: absolute;
+  display: block;
+  max-width: none;
+  height: auto;
+  transform-origin: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: filter 120ms ease;
+}
+
+.fragment:hover {
+  filter: drop-shadow(0 5px 5px rgb(0 0 0 / 28%));
+}
+
+.fragment.is-dragging,
+.fragment:active {
+  cursor: grabbing;
+  filter: drop-shadow(0 8px 8px rgb(0 0 0 / 38%));
+}
+
+.fragment:focus-visible {
+  outline: 2px solid #222;
+  outline-offset: 3px;
+}
+
+.background-toggle {
+  position: absolute;
+  z-index: 5;
+  left: 190px;
+  top: 139px;
+  width: 20px;
+  height: 20px;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.background-toggle:focus-visible {
+  opacity: 0.35;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  h1 {
+    font-size: 2.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fragment {
+    transition: none;
+  }
+
+  .background-message.is-forming,
+  .background-message-text.is-typing::after,
+  .talking-character.is-talking .mouth-frame,
+  .code-error.is-vibrating {
+    animation: none;
+  }
 }
