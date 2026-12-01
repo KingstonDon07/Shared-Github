@@ -7,8 +7,34 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="race-page">
-  <main>
-    <h1>The Race</h1>
+  <main class="race-stage" role="group" aria-label="Masked race scene">
+    <div class="race-room">
+      <button class="room-panel-button room-panel-button--top" type="button" aria-label="Top panel">
+        <img src="images/top.png" alt="">
+      </button>
+      <button class="room-panel-button room-panel-button--middle" type="button" aria-label="Middle panel">
+        <img src="images/md.png" alt="">
+      </button>
+      <button class="room-panel-button room-panel-button--bottom" type="button" aria-label="Bottom panel">
+        <img src="images/bot.png" alt="">
+      </button>
+    </div>
+
+    <div class="race-characters">
+      <img class="race-character race-character--grey" data-character="grey" src="images/greydude.png" alt="Grey hooded racer">
+      <img class="race-character race-character--blonde" data-character="blonde" src="images/blondelady.png" alt="Blonde racer">
+      <img class="race-character race-character--brown" data-character="brown" src="images/brownguy.png" alt="Brown-haired racer">
+      <img class="race-character race-character--blue" data-character="blue" src="images/bluedude.png" alt="Blue-skinned racer">
+      <img class="horse-mask horse-mask--grey" data-character="grey" src="images/greyhorsemask.png" alt="Grey horse mask" tabindex="0">
+      <img class="horse-mask horse-mask--beige" data-character="blonde" src="images/beigehorsemark.png" alt="Beige horse mask" tabindex="0">
+      <img class="horse-mask horse-mask--brown" data-character="brown" src="images/brownhorsemask.png" alt="Brown horse mask" tabindex="0">
+      <img class="horse-mask horse-mask--blue" data-character="blue" src="images/bluehorsemask.png" alt="Blue horse mask" tabindex="0">
+    </div>
+    <div class="green-ball-window" aria-hidden="true">
+      <img class="green-ball" src="images/greenball.png" alt="">
+    </div>
+    <img class="yellow-runner" src="images/yellow lady running .png" alt="Yellow lady running">
   </main>
+  <script src="race.js" defer></script>
 </body>
 </html>
