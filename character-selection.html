@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Character Selection</title>
+  <style>
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .girl-reference-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, visibility 180ms;
+    }
+
+    .girl-reference-mode .girl-reference-scene {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .shadow-reference-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, visibility 180ms;
+    }
+
+    .shadow-reference-mode .shadow-reference-scene {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .girl-reference__texture,
+    .girl-reference__frame,
+    .shadow-reference__texture,
+    .shadow-reference__frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+    }
+
+    .girl-reference__texture {
+      z-index: 0;
+    }
+
+    .girl-reference__frame {
+      z-index: 1;
+    }
+
+    .shadow-reference__texture {
+      z-index: 0;
+    }
+
+    .shadow-reference__frame {
+      z-index: 6;
+    }
+
+    .shadow-reference__swirl {
+      position: absolute;
+      z-index: 1;
+      display: block;
+      object-fit: fill;
+    }
+
+    .shadow-reference__swirl--1 {
+      top: 11.5vh;
+      left: 3.8vw;
+      width: 3.3vw;
+      height: 4.8vh;
+    }
+
+    .shadow-reference__swirl--2 {
+      top: 53.3vh;
+      left: 12.1vw;
+      width: 8.3vw;
+      height: 12.8vh;
+    }
+
+    .shadow-reference__swirl--3 {
+      top: 71.5vh;
+      left: 3.9vw;
+      width: 17vw;
+      height: 24vh;
+    }
+
+    .shadow-reference__swirl--4 {
+      top: 62vh;
+      left: 4.3vw;
+      width: 3.6vw;
+      height: 5vh;
+    }
+
+    .shadow-reference__swirl--5 {
+      top: 59vh;
+      left: 25vw;
+      width: 8.8vw;
+      height: 13.6vh;
+    }
+
+    .shadow-reference__swirl--6 {
+      top: 10vh;
+      left: 50.5vw;
+      width: 9.5vw;
+      height: 16vh;
+    }
+
+    .shadow-reference__swirl--7 {
+      top: 60.5vh;
+      left: 50.3vw;
+      width: 9.2vw;
+      height: 14vh;
+    }
+
+    .shadow-reference__swirl--8 {
+      top: 48vh;
+      left: 87.5vw;
+      width: 9vw;
+      height: 14vh;
+    }
+
+    .shadow-reference-mode .shadow-reference__swirl {
+      animation: shadow-swirl-fly-in var(--shadow-entry-duration, 850ms) cubic-bezier(0.2, 0.75, 0.3, 1)
+        var(--shadow-entry-delay, 0ms) both;
+    }
+
+    .shadow-reference__shadow,
+    .shadow-reference__portrait {
+      position: absolute;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .shadow-reference__shadow {
+      top: 5vh;
+      left: 28.5vw;
+      z-index: 2;
+      height: 110vh;
+    }
+
+    .shadow-reference__portrait {
+      top: 9.5vh;
+      left: 26.2vw;
+      z-index: 4;
+      height: 100vh;
+    }
+
+    .shadow-reference-mode .shadow-reference__portrait {
+      animation: shadow-portrait-enter-from-left 850ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+    }
+
+    .shadow-reference__title,
+    .shadow-reference__description-frame,
+    .shadow-reference__description,
+    .shadow-reference__key-frame,
+    .shadow-reference__key-text {
+      position: absolute;
+      height: auto;
+    }
+
+    .shadow-reference__title {
+      top: 12.2vh;
+      left: 5.6vw;
+      z-index: 3;
+      width: 29.8vw;
+    }
+
+    .shadow-reference__description-frame {
+      top: 22.9vh;
+      left: 5.8vw;
+      z-index: 3;
+      width: 29.5vw;
+    }
+
+    .shadow-reference__description {
+      top: 24.4vh;
+      left: 6.4vw;
+      z-index: 3;
+      width: 11.4vw;
+    }
+
+    .ready-button {
+      position: absolute;
+      z-index: 5;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      line-height: 0;
+      cursor: default;
+      transition: transform 140ms ease, filter 140ms ease;
+    }
+
+    .ready-button:enabled {
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .ready-button:enabled:hover {
+      filter: brightness(1.08);
+      transform: scale(1.05);
+    }
+
+    .ready-button:enabled:active {
+      transform: scale(0.96);
+    }
+
+    .ready-button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .ready-button img {
+      display: block;
+      pointer-events: none;
+    }
+
+    .ready-button img:first-child {
+      width: 100%;
+      height: auto;
+    }
+
+    .ready-button img:last-child {
+      position: absolute;
+      top: 10%;
+      left: 9.8%;
+      width: 82%;
+      height: auto;
+    }
+
+    .shadow-reference__ready-button,
+    .james-reference__ready-button {
+      top: 71vh;
+      left: 72vw;
+      width: 12.2vw;
+    }
+
+    .shadow-reference__key-frame {
+      top: 76.9vh;
+      left: 65.5vw;
+      z-index: 5;
+      width: 25.1vw;
+    }
+
+    .shadow-reference__key-text {
+      top: 78.6vh;
+      left: 67.4vw;
+      z-index: 5;
+      width: 22vw;
+    }
+
+    .james-reference-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #000;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, visibility 180ms;
+    }
+
+    .james-reference-mode .james-reference-scene {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .james-reference__texture,
+    .james-reference__frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+    }
+
+    .james-reference__texture {
+      clip-path: inset(1.5vh 0 0);
+      z-index: 0;
+    }
+
+    .james-reference__frame {
+      inset: auto;
+      top: 1.5vh;
+      left: -0.4vw;
+      width: 100.8vw;
+      height: 99.1vh;
+      z-index: 1;
+    }
+
+    .james-reference__silhouette,
+    .james-reference__portrait {
+      position: absolute;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .james-reference__silhouette {
+      top: 2.8vh;
+      left: -1.6vw;
+      z-index: 2;
+      height: 97.2vh;
+    }
+
+    .james-reference__portrait {
+      top: 5.5vh;
+      left: -1.3vw;
+      z-index: 3;
+      height: 94vh;
+    }
+
+    .james-reference-mode .james-reference__portrait {
+      animation: james-portrait-fly-in var(--james-entry-duration, 850ms) cubic-bezier(0.2, 0.75, 0.3, 1)
+        var(--james-entry-delay, 0ms) both;
+    }
+
+    .james-reference__title,
+    .james-reference__description-frame,
+    .james-reference__description,
+    .james-reference__key-frame,
+    .james-reference__key-text {
+      position: absolute;
+      height: auto;
+    }
+
+    .james-reference__title {
+      top: 37.2vh;
+      left: 25.7vw;
+      z-index: 4;
+      width: 25.3vw;
+    }
+
+    .james-reference__description-frame {
+      top: 45.3vh;
+      left: 23.7vw;
+      z-index: 4;
+      width: 29.5vw;
+    }
+
+    .james-reference__description {
+      top: 46.8vh;
+      left: 24.2vw;
+      z-index: 5;
+      width: 28.5vw;
+    }
+
+    .james-reference__key-frame {
+      top: 76.9vh;
+      left: 65.5vw;
+      z-index: 4;
+      width: 25.1vw;
+    }
+
+    .james-reference__key-text {
+      top: 78.6vh;
+      left: 67.4vw;
+      z-index: 5;
+      width: 22vw;
+    }
+
+    .girl-star {
+      position: absolute;
+      z-index: 2;
+      display: block;
+      filter: drop-shadow(4px 3px 0 rgba(191, 0, 57, 0.55));
+    }
+
+    .girl-star--upper {
+      top: 18.8vh;
+      left: 1.6vw;
+      width: 14vw;
+    }
+
+    .girl-star--middle {
+      top: 45.8vh;
+      left: 29.3vw;
+      width: 18vw;
+      height: 22vh;
+    }
+
+    .girl-star--lower {
+      top: 61.3vh;
+      left: 4.25vw;
+      width: 35.8vw;
+      height: 29vh;
+    }
+
+    .girl-reference-mode .girl-star {
+      animation: girl-star-fly-in var(--star-entry-duration, 800ms) cubic-bezier(0.2, 0.75, 0.3, 1)
+        var(--star-entry-delay, 0ms) both;
+    }
+
+    .girl-reference__silhouette,
+    .girl-reference__portrait {
+      position: absolute;
+      top: 0;
+      width: auto;
+      height: 95.8vh;
+      object-fit: contain;
+    }
+
+    .girl-reference__silhouette {
+      left: 9.4vw;
+      z-index: 3;
+      opacity: 0.82;
+    }
+
+    .girl-reference__portrait {
+      left: 7.5vw;
+      z-index: 4;
+    }
+
+    .girl-reference-mode .girl-reference__portrait {
+      animation: stelly-enter-from-left 850ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+    }
+
+    .girl-reference__title,
+    .girl-reference__description-frame,
+    .girl-reference__description,
+    .girl-reference__key-frame,
+    .girl-reference__key-text {
+      position: absolute;
+      z-index: 5;
+      height: auto;
+    }
+
+    .girl-reference__title {
+      top: 21.4vh;
+      left: 35.2vw;
+      width: 22vw;
+    }
+
+    .girl-reference__description-frame {
+      top: 29.3vh;
+      left: 31.5vw;
+      width: 29.5vw;
+    }
+
+    .girl-reference__description {
+      top: 30.5vh;
+      left: 32.1vw;
+      width: 26.3vw;
+    }
+
+    .girl-reference__ready-button {
+      top: 70.2vh;
+      left: 72.1vw;
+      width: 12.2vw;
+    }
+
+    .girl-reference__ready-label {
+      top: 14%;
+      left: 9.8%;
+      width: 80.3%;
+    }
+
+    .girl-reference__key-frame {
+      top: 76.4vh;
+      left: 65.5vw;
+      width: 25.1vw;
+    }
+
+    .girl-reference__key-text {
+      top: 78.2vh;
+      left: 67.35vw;
+      width: 21.2vw;
+    }
+
+    body.girl-reference-mode .character-preview,
+    body.shadow-reference-mode .character-preview,
+    body.james-reference-mode .character-preview {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    .selection-board {
+      position: absolute;
+      top: 45.2%;
+      left: 78.2%;
+      z-index: 2;
+      width: min(27vw, 44vh);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      transition: top 180ms ease, left 180ms ease, width 180ms ease;
+    }
+
+    .selection-panel {
+      position: absolute;
+      display: block;
+      height: 50%;
+      width: 50%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+
+    .selection-panel img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .selection-panel--top {
+      top: 0;
+      left: 25%;
+    }
+
+    .selection-panel--left {
+      top: 25%;
+      left: 0;
+    }
+
+    .selection-panel--right {
+      top: 25%;
+      left: 50%;
+    }
+
+    .selection-panel--bottom {
+      top: 50%;
+      left: 25%;
+    }
+
+    .selection-panel--top img {
+      object-position: center bottom;
+    }
+
+    .selection-board:has(.selection-panel:hover, .selection-panel:focus-visible)
+      .selection-panel:not(:hover):not(:focus-visible):not(:disabled):not(.is-locked) {
+      transform: scale(0.9);
+      opacity: 0.5;
+    }
+
+    .selection-panel:hover,
+    .selection-panel:focus-visible {
+      z-index: 1;
+      transform: scale(1.15);
+    }
+
+    .selection-panel.is-locked,
+    .selection-panel.is-locked:hover,
+    .selection-panel.is-locked:focus-visible {
+      z-index: 2;
+      opacity: 1;
+      transform: scale(1.25);
+    }
+
+    .selection-panel.is-locked {
+      animation: selection-lock-shake 600ms ease-in-out both;
+    }
+
+    .girl-reference-mode .selection-panel {
+      background: #fff;
+      opacity: 1;
+    }
+
+    .girl-reference-mode .selection-panel img {
+      opacity: 1;
+    }
+
+    .shadow-reference-mode .selection-panel--top img,
+    .shadow-reference-mode .selection-panel--left img,
+    .shadow-reference-mode .selection-panel--right img {
+      filter: invert(1);
+    }
+
+    .girl-reference-mode .selection-board:has(.selection-panel:hover, .selection-panel:focus-visible)
+      .selection-panel:not(:hover):not(:focus-visible):not(:disabled):not(.is-locked) {
+      opacity: 1;
+    }
+
+    .girl-reference-mode .selection-board:has(.selection-panel:hover, .selection-panel:focus-visible)
+      .selection-panel:not(:hover):not(:focus-visible):not(:disabled):not(.is-locked) img {
+      opacity: 0.48;
+    }
+
+    .selection-board:has(.selection-panel.is-locked) .selection-panel:disabled {
+      cursor: not-allowed;
+      transform: scale(0.88);
+      opacity: 0.22;
+    }
+
+    .girl-reference-mode .selection-board:has(.selection-panel.is-locked) .selection-panel:disabled {
+      opacity: 1;
+    }
+
+    .girl-reference-mode .selection-board:has(.selection-panel.is-locked) .selection-panel:disabled img {
+      opacity: 0.22;
+    }
+
+    .selection-panel:focus-visible {
+      outline: 3px solid #222;
+      outline-offset: 3px;
+    }
+
+    .character-preview {
+      position: fixed;
+      top: 50%;
+      left: 2vw;
+      z-index: 1;
+      display: block;
+      width: auto;
+      height: var(--preview-height);
+      object-fit: contain;
+      object-position: center;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-50%) scale(0.96);
+      transition: opacity 180ms ease, transform 180ms ease, visibility 180ms;
+    }
+
+    .character-preview.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(-50%) scale(1);
+    }
+
+    .character-preview {
+      --preview-height: min(64vh, 42vw);
+    }
+
+    .character-preview[data-character="lady"] {
+      height: calc(var(--preview-height) * 1.16);
+    }
+
+    .character-preview[data-character="dude"] {
+      height: calc(var(--preview-height) * 1.39);
+    }
+
+    .character-preview[data-character="smoker"] {
+      height: calc(var(--preview-height) * 1.12);
+    }
+
+    .character-preview[data-character="dude"] {
+      transform: translate(-34%, -50%) scale(0.96);
+    }
+
+    .character-preview[data-character="dude"].is-visible {
+      transform: translate(-34%, -50%) scale(1);
+    }
+
+    .selection-message {
+      position: fixed;
+      bottom: 3vh;
+      left: 50%;
+      z-index: 3;
+      margin: 0;
+      padding: 0.5rem 1rem;
+      color: #111;
+      background: rgba(255, 255, 255, 0.94);
+      font: 600 clamp(1rem, 2vw, 1.5rem) / 1.2 sans-serif;
+      text-align: center;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+
+    .selection-message.is-visible {
+      visibility: visible;
+      animation: unavailable-shake 450ms ease-in-out;
+    }
+
+    @keyframes selection-lock-shake {
+      0%, 100% {
+        transform: scale(1.25) rotate(0);
+      }
+
+      20% {
+        transform: scale(1.3) rotate(-3deg);
+      }
+
+      40% {
+        transform: scale(1.3) rotate(3deg);
+      }
+
+      60% {
+        transform: scale(1.28) rotate(-2deg);
+      }
+
+      80% {
+        transform: scale(1.26) rotate(1deg);
+      }
+    }
+
+    @keyframes unavailable-shake {
+      0%, 100% {
+        transform: translateX(-50%) rotate(0);
+      }
+
+      25% {
+        transform: translateX(-50%) rotate(-2deg);
+      }
+
+      50% {
+        transform: translateX(-50%) rotate(2deg);
+      }
+
+      75% {
+        transform: translateX(-50%) rotate(-1deg);
+      }
+    }
+
+    @keyframes stelly-enter-from-left {
+      from {
+        opacity: 0;
+        transform: translateX(-110vw);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes girl-star-fly-in {
+      from {
+        opacity: 0;
+        transform: translate(var(--star-entry-x, 0px), var(--star-entry-y, 0px))
+          rotate(var(--star-entry-rotation, 0deg)) scale(0.75);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0) scale(1);
+      }
+    }
+
+    @keyframes shadow-portrait-enter-from-left {
+      from {
+        opacity: 0;
+        transform: translateX(-110vw);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes shadow-swirl-fly-in {
+      from {
+        opacity: 0;
+        transform: translate(var(--shadow-entry-x, 0px), var(--shadow-entry-y, 0px))
+          rotate(var(--shadow-entry-rotation, 0deg));
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0);
+      }
+    }
+
+    @keyframes james-portrait-fly-in {
+      from {
+        opacity: 0;
+        transform: translate(var(--james-entry-x, 0px), var(--james-entry-y, 0px))
+          rotate(var(--james-entry-rotation, 0deg));
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0);
+      }
+    }
+
+    @media (max-aspect-ratio: 3 / 4) {
+      .selection-board {
+        top: 63%;
+        left: 50%;
+        width: min(64vw, 35vh);
+      }
+
+      .girl-reference__portrait {
+        left: 0;
+        height: 58vh;
+      }
+
+      .girl-reference__silhouette {
+        left: 5vw;
+        height: 58vh;
+      }
+
+      .girl-reference__title {
+        top: 6vh;
+        left: 45vw;
+        width: 48vw;
+      }
+
+      .girl-reference__description-frame {
+        top: 16vh;
+        left: 38vw;
+        width: 58vw;
+      }
+
+      .girl-reference__description {
+        top: 17vh;
+        left: 40vw;
+        width: 53vw;
+      }
+
+      .girl-reference__ready-button,
+      .girl-reference__key-frame,
+      .girl-reference__key-text {
+        display: none;
+      }
+
+      .character-preview {
+        top: 4vh;
+        left: 50%;
+        width: auto;
+        --preview-height: min(30vh, 52vw);
+        transform: translateX(-50%) scale(0.96);
+      }
+
+      .character-preview.is-visible {
+        transform: translateX(-50%) scale(1);
+      }
+
+      .character-preview[data-character="dude"] {
+        transform: translate(-50%, 0) scale(0.96);
+      }
+
+      .character-preview[data-character="dude"].is-visible {
+        transform: translate(-50%, 0) scale(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .selection-panel,
+      .character-preview {
+        transition: none;
+      }
+
+      .girl-reference-mode .girl-star,
+      .girl-reference-mode .girl-reference__portrait,
+      .shadow-reference-mode .shadow-reference__swirl,
+      .shadow-reference-mode .shadow-reference__portrait,
+      .james-reference-mode .james-reference__portrait {
+        animation: none;
+      }
+
+      .selection-panel.is-locked,
+      .selection-message.is-visible {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="selection-board" role="group" aria-label="Four character portraits arranged in a diamond">
+    <button class="selection-panel selection-panel--top" type="button" aria-label="Select top horse" aria-pressed="false" data-lockable="true" data-preview="lady.png">
+      <img src="images/new%20images/horsetop.png" alt="">
+    </button>
+    <button class="selection-panel selection-panel--left" type="button" aria-label="Select left horse" aria-pressed="false" data-lockable="false">
+      <img src="images/new%20images/horseleft.png" alt="">
+    </button>
+    <button class="selection-panel selection-panel--right" type="button" aria-label="Select right horse" aria-pressed="false" data-lockable="true" data-preview="dude.png">
+      <img src="images/new%20images/horseright.png" alt="">
+    </button>
+    <button class="selection-panel selection-panel--bottom" type="button" aria-label="Select bottom horse" aria-pressed="false" data-lockable="true" data-preview="smoker.png">
+      <img src="images/new%20images/horsebot.png" alt="">
+    </button>
+  </main>
+  <section class="girl-reference-scene">
+    <img class="girl-reference__texture" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0044_Layer-7.png" alt="">
+    <img class="girl-reference__frame" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0043_Rectangle-2.png" alt="">
+    <img class="girl-star girl-star--upper" src="images/chararcter%20selection%20Girl/star1-blue.png" alt="">
+    <img class="girl-star girl-star--middle" src="images/chararcter%20selection%20Girl/star2-blue.png" alt="">
+    <img class="girl-star girl-star--lower" src="images/chararcter%20selection%20Girl/star3-blue.png" alt="">
+    <img class="girl-reference__silhouette" src="images/chararcter%20selection%20Girl/redstelly-cutout.png" alt="">
+    <img class="girl-reference__portrait" src="images/chararcter%20selection%20Girl/stelly-cutout.png" alt="">
+    <img class="girl-reference__title" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0039_STELLA-.png" alt="">
+    <img class="girl-reference__description-frame" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0034_Rectangle-4-copy.png" alt="">
+    <img class="girl-reference__description" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0037_Description.-Originally-from-slough.--Favourite-colour-is-red-a.png" alt="">
+    <button class="ready-button girl-reference__ready-button" type="button" aria-label="Ready" disabled>
+      <img class="girl-reference__ready-back" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0036_Rectangle-3.png" alt="">
+      <img class="girl-reference__ready-label" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0035_READY.png" alt="">
+    </button>
+    <img class="girl-reference__key-frame" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0038_Rectangle-4.png" alt="">
+    <img class="girl-reference__key-text" src="images/chararcter%20selection%20Girl/character-selection-photoshop_0033_Key_--Double-click[mouse-1]-to-lock-in-character.--[mouse-2]-to.png" alt="">
+  </section>
+  <section class="shadow-reference-scene">
+    <img class="shadow-reference__texture" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0023_Layer-11.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--1" src="images/chararcter%20selection%20shadow/SWIRLS%20%281%29.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--2" src="images/chararcter%20selection%20shadow/SWIRLS%20%282%29.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--3" src="images/chararcter%20selection%20shadow/SWIRLS%20%283%29.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--4" src="images/chararcter%20selection%20shadow/SWIRLS%20%284%29.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--5" src="images/chararcter%20selection%20shadow/SWIRLS%20%285%29.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--6" src="images/chararcter%20selection%20shadow/SWIRLS%20%286%29.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--7" src="images/chararcter%20selection%20shadow/SWIRLS%20%287%29.png" alt="">
+    <img class="shadow-reference__swirl shadow-reference__swirl--8" src="images/chararcter%20selection%20shadow/SWIRLS%20%288%29.png" alt="">
+    <img class="shadow-reference__frame" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0019_Rectangle-5.png" alt="">
+    <img class="shadow-reference__shadow" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0018_Layer-10-copy.png" alt="">
+    <img class="shadow-reference__portrait" src="images/chararcter%20selection%20shadow/shadow.png" alt="">
+    <img class="shadow-reference__title" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0020_BENGAMIN.png" alt="">
+    <img class="shadow-reference__description-frame" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0022_Rectangle-4.png" alt="">
+    <img class="shadow-reference__description" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0021_Description.-I-love-lung-cancer..png" alt="">
+    <button class="ready-button shadow-reference__ready-button" type="button" aria-label="Ready" disabled>
+      <img class="shadow-reference__ready-back" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0015_Rectangle-3.png" alt="">
+      <img class="shadow-reference__ready-label" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0014_READY.png" alt="">
+    </button>
+    <img class="shadow-reference__key-frame" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0013_Rectangle-4-copy.png" alt="">
+    <img class="shadow-reference__key-text" src="images/chararcter%20selection%20shadow/character-selection-photoshop_0012_Key_--Double-click[mouse-1]-to-lock-in-character.--[mouse-2]-to.png" alt="">
+  </section>
+  <section class="james-reference-scene">
+    <img class="james-reference__texture" src="images/character%20selection%20dude/character-selection-photoshop_0011_Triangle-1-copy.png" alt="">
+    <img class="james-reference__silhouette" src="images/character%20selection%20dude/character-selection-photoshop_0009_Layer-21-copy.png" alt="">
+    <img class="james-reference__portrait" src="images/character%20selection%20dude/james.png" alt="">
+    <img class="james-reference__title" src="images/character%20selection%20dude/character-selection-photoshop_0004_JAMES.png" alt="">
+    <img class="james-reference__description-frame" src="images/character%20selection%20dude/character-selection-photoshop_0006_Rectangle-4.png" alt="">
+    <img class="james-reference__description" src="images/character%20selection%20dude/character-selection-photoshop_0005_Description.-Would-sell-my-family-for-%C2%A310-worth-of-poker-chips-.png" alt="">
+    <button class="ready-button james-reference__ready-button" type="button" aria-label="Ready" disabled>
+      <img class="james-reference__ready-back" src="images/character%20selection%20dude/character-selection-photoshop_0003_Rectangle-3.png" alt="">
+      <img class="james-reference__ready-label" src="images/character%20selection%20dude/character-selection-photoshop_0002_READY.png" alt="">
+    </button>
+    <img class="james-reference__key-frame" src="images/character%20selection%20dude/character-selection-photoshop_0001_Rectangle-4-copy.png" alt="">
+    <img class="james-reference__key-text" src="images/character%20selection%20dude/character-selection-photoshop_0000_Key_--Double-click%5Bmouse-1%5D-to-lock-in-character.--%5Bmouse-2%5D-to.png" alt="">
+    <img class="james-reference__frame" src="images/character%20selection%20dude/character-selection-photoshop_0010_Rectangle-6.png" alt="">
+  </section>
+  <img class="character-preview" alt="" aria-hidden="true">
+  <p class="selection-message" role="status" aria-live="polite"></p>
+  <script>
+    const board = document.querySelector(".selection-board");
+    const panels = Array.from(board.querySelectorAll(".selection-panel"));
+    const characterPreview = document.querySelector(".character-preview");
+    const selectionMessage = document.querySelector(".selection-message");
+    const girlStars = Array.from(document.querySelectorAll(".girl-star"));
+    const shadowSwirls = Array.from(document.querySelectorAll(".shadow-reference__swirl"));
+    const jamesPortrait = document.querySelector(".james-reference__portrait");
+    const characterPortraits = new Map([
+      ["lady.png", document.querySelector(".girl-reference__portrait")],
+      ["dude.png", jamesPortrait],
+      ["smoker.png", document.querySelector(".shadow-reference__portrait")]
+    ]);
+    const readyButtons = new Map([
+      [board.querySelector(".selection-panel--top"), document.querySelector(".girl-reference__ready-button")],
+      [board.querySelector(".selection-panel--bottom"), document.querySelector(".shadow-reference__ready-button")],
+      [board.querySelector(".selection-panel--right"), document.querySelector(".james-reference__ready-button")]
+    ]);
+    const characterLockAnimations = new Map();
+    let suppressPanelHover = false;
+    let hoveredPanel = null;
+    let messageTimeout;
+
+    function setRandomStarEntryPaths() {
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const margin = 48;
+
+      girlStars.forEach((star) => {
+        const rect = star.getBoundingClientRect();
+        const side = Math.floor(Math.random() * 4);
+        const horizontalDrift = Math.round((Math.random() - 0.5) * viewportWidth * 0.6);
+        const verticalDrift = Math.round((Math.random() - 0.5) * viewportHeight * 0.6);
+        let x;
+        let y;
+
+        if (side === 0) {
+          x = -rect.right - margin;
+          y = verticalDrift;
+        } else if (side === 1) {
+          x = viewportWidth - rect.left + margin;
+          y = verticalDrift;
+        } else if (side === 2) {
+          x = horizontalDrift;
+          y = -rect.bottom - margin;
+        } else {
+          x = horizontalDrift;
+          y = viewportHeight - rect.top + margin;
+        }
+
+        star.style.setProperty("--star-entry-x", `${Math.round(x)}px`);
+        star.style.setProperty("--star-entry-y", `${Math.round(y)}px`);
+        star.style.setProperty("--star-entry-rotation", `${Math.round(Math.random() * 50 - 25)}deg`);
+        star.style.setProperty("--star-entry-delay", `${Math.round(Math.random() * 180)}ms`);
+        star.style.setProperty("--star-entry-duration", `${Math.round(700 + Math.random() * 250)}ms`);
+      });
+    }
+
+    function setRandomEntryPaths(elements, variablePrefix) {
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const margin = 48;
+
+      elements.forEach((element) => {
+        const rect = element.getBoundingClientRect();
+        const side = Math.floor(Math.random() * 4);
+        const horizontalDrift = Math.round((Math.random() - 0.5) * viewportWidth * 0.6);
+        const verticalDrift = Math.round((Math.random() - 0.5) * viewportHeight * 0.6);
+        let x;
+        let y;
+
+        if (side === 0) {
+          x = -rect.right - margin;
+          y = verticalDrift;
+        } else if (side === 1) {
+          x = viewportWidth - rect.left + margin;
+          y = verticalDrift;
+        } else if (side === 2) {
+          x = horizontalDrift;
+          y = -rect.bottom - margin;
+        } else {
+          x = horizontalDrift;
+          y = viewportHeight - rect.top + margin;
+        }
+
+        element.style.setProperty(`--${variablePrefix}-entry-x`, `${Math.round(x)}px`);
+        element.style.setProperty(`--${variablePrefix}-entry-y`, `${Math.round(y)}px`);
+        element.style.setProperty(`--${variablePrefix}-entry-rotation`, `${Math.round(Math.random() * 50 - 25)}deg`);
+        element.style.setProperty(`--${variablePrefix}-entry-delay`, `${Math.round(Math.random() * 180)}ms`);
+        element.style.setProperty(`--${variablePrefix}-entry-duration`, `${Math.round(700 + Math.random() * 250)}ms`);
+      });
+    }
+
+    function updateCharacterPreview() {
+      const lockedPanel = panels.find((panel) => panel.classList.contains("is-locked"));
+      readyButtons.forEach((readyButton, panel) => {
+        readyButton.disabled = lockedPanel !== panel;
+      });
+      const activePanel = lockedPanel
+        || (!suppressPanelHover && hoveredPanel);
+      const previewFile = activePanel && activePanel.dataset.preview;
+      const shouldShowGirlReference = previewFile === "lady.png";
+      const shouldShowShadowReference = activePanel
+        && activePanel.classList.contains("selection-panel--bottom");
+      const shouldShowJamesReference = activePanel
+        && activePanel.classList.contains("selection-panel--right");
+
+      if (shouldShowGirlReference && !document.body.classList.contains("girl-reference-mode")) {
+        setRandomStarEntryPaths();
+      }
+
+      if (shouldShowShadowReference && !document.body.classList.contains("shadow-reference-mode")) {
+        setRandomEntryPaths(shadowSwirls, "shadow");
+      }
+
+      if (shouldShowJamesReference && !document.body.classList.contains("james-reference-mode")) {
+        setRandomEntryPaths([jamesPortrait], "james");
+      }
+
+      document.body.classList.toggle("girl-reference-mode", shouldShowGirlReference);
+      document.body.classList.toggle("shadow-reference-mode", shouldShowShadowReference);
+      document.body.classList.toggle("james-reference-mode", shouldShowJamesReference);
+
+      if (!previewFile) {
+        characterPreview.classList.remove("is-visible");
+        return;
+      }
+
+      const previewPath = `images/new%20images/${previewFile}`;
+      if (characterPreview.getAttribute("src") !== previewPath) {
+        characterPreview.setAttribute("src", previewPath);
+      }
+      characterPreview.dataset.character = previewFile.replace(".png", "");
+      characterPreview.classList.add("is-visible");
+    }
+
+    function showUnavailableMessage() {
+      window.clearTimeout(messageTimeout);
+      selectionMessage.textContent = "currently unavailable";
+      selectionMessage.classList.remove("is-visible");
+      void selectionMessage.offsetWidth;
+      selectionMessage.classList.add("is-visible");
+      messageTimeout = window.setTimeout(() => {
+        selectionMessage.classList.remove("is-visible");
+      }, 5000);
+    }
+
+    function animateLockedCharacter(panel) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+
+      const character = characterPortraits.get(panel.dataset.preview) || characterPreview;
+      const animation = character.animate([
+        { scale: "1.25", rotate: "0deg", offset: 0 },
+        { scale: "1.3", rotate: "-3deg", offset: 0.0632 },
+        { scale: "1.3", rotate: "3deg", offset: 0.1263 },
+        { scale: "1.28", rotate: "-2deg", offset: 0.1895 },
+        { scale: "1.26", rotate: "1deg", offset: 0.2526 },
+        { scale: "1.25", rotate: "0deg", offset: 0.3158 },
+        { scale: "1.25", rotate: "0deg", offset: 0.8421 },
+        { scale: "1", rotate: "0deg", offset: 1 }
+      ], {
+        duration: 1900,
+        easing: "ease-in-out",
+        fill: "forwards"
+      });
+
+      characterLockAnimations.set(panel, animation);
+    }
+
+    function resetLockedCharacter(panel) {
+      const animation = characterLockAnimations.get(panel);
+      if (animation) {
+        animation.cancel();
+        characterLockAnimations.delete(panel);
+      }
+    }
+
+    function unlockPanel(panel) {
+      suppressPanelHover = true;
+      hoveredPanel = null;
+      resetLockedCharacter(panel);
+      panel.classList.remove("is-locked");
+      panel.setAttribute("aria-pressed", "false");
+      panels.forEach((otherPanel) => {
+        otherPanel.disabled = false;
+      });
+      updateCharacterPreview();
+    }
+
+    panels.forEach((panel) => {
+      panel.addEventListener("pointerenter", () => {
+        hoveredPanel = panel;
+        updateCharacterPreview();
+      });
+      panel.addEventListener("pointerleave", () => {
+        if (hoveredPanel === panel) {
+          hoveredPanel = null;
+        }
+        updateCharacterPreview();
+      });
+      panel.addEventListener("focus", updateCharacterPreview);
+      panel.addEventListener("blur", updateCharacterPreview);
+
+      panel.addEventListener("dblclick", () => {
+        if (panel.disabled) {
+          return;
+        }
+
+        if (panel.dataset.lockable !== "true") {
+          showUnavailableMessage();
+          return;
+        }
+
+        if (panels.some((otherPanel) => otherPanel.classList.contains("is-locked"))) {
+          return;
+        }
+
+        suppressPanelHover = false;
+        panel.classList.add("is-locked");
+        panel.setAttribute("aria-pressed", "true");
+        panels.forEach((otherPanel) => {
+          if (otherPanel !== panel) {
+            otherPanel.disabled = true;
+          }
+        });
+        updateCharacterPreview();
+        animateLockedCharacter(panel);
+      });
+
+      panel.addEventListener("contextmenu", (event) => {
+        if (!panel.classList.contains("is-locked")) {
+          return;
+        }
+
+        event.preventDefault();
+        unlockPanel(panel);
+      });
+    });
+
+    document.addEventListener("pointermove", (event) => {
+      if (suppressPanelHover) {
+        const rect = board.getBoundingClientRect();
+        const pointerInsideBoard = event.clientX >= rect.left
+          && event.clientX <= rect.right
+          && event.clientY >= rect.top
+          && event.clientY <= rect.bottom;
+
+        if (!pointerInsideBoard) {
+          suppressPanelHover = false;
+          hoveredPanel = null;
+          updateCharacterPreview();
+        }
+      }
+    });
+  </script>
+</body>
+</html>

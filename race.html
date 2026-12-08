@@ -3,38 +3,161 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Race</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body class="race-page">
-  <main class="race-stage" role="group" aria-label="Masked race scene">
-    <div class="race-room">
-      <button class="room-panel-button room-panel-button--top" type="button" aria-label="Top panel">
-        <img src="images/top.png" alt="">
-      </button>
-      <button class="room-panel-button room-panel-button--middle" type="button" aria-label="Middle panel">
-        <img src="images/md.png" alt="">
-      </button>
-      <button class="room-panel-button room-panel-button--bottom" type="button" aria-label="Bottom panel">
-        <img src="images/bot.png" alt="">
-      </button>
-    </div>
+  <title>Stage</title>
+  <style>
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+    }
 
-    <div class="race-characters">
-      <img class="race-character race-character--grey" data-character="grey" src="images/greydude.png" alt="Grey hooded racer">
-      <img class="race-character race-character--blonde" data-character="blonde" src="images/blondelady.png" alt="Blonde racer">
-      <img class="race-character race-character--brown" data-character="brown" src="images/brownguy.png" alt="Brown-haired racer">
-      <img class="race-character race-character--blue" data-character="blue" src="images/bluedude.png" alt="Blue-skinned racer">
-      <img class="horse-mask horse-mask--grey" data-character="grey" src="images/greyhorsemask.png" alt="Grey horse mask" tabindex="0">
-      <img class="horse-mask horse-mask--beige" data-character="blonde" src="images/beigehorsemark.png" alt="Beige horse mask" tabindex="0">
-      <img class="horse-mask horse-mask--brown" data-character="brown" src="images/brownhorsemask.png" alt="Brown horse mask" tabindex="0">
-      <img class="horse-mask horse-mask--blue" data-character="blue" src="images/bluehorsemask.png" alt="Blue horse mask" tabindex="0">
-    </div>
-    <div class="green-ball-window" aria-hidden="true">
-      <img class="green-ball" src="images/greenball.png" alt="">
-    </div>
-    <img class="yellow-runner" src="images/yellow lady running .png" alt="Yellow lady running">
-  </main>
-  <script src="race.js" defer></script>
+    .stage-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sign-button {
+      position: fixed;
+      top: -1vh;
+      right: 2vw;
+      z-index: 2;
+      display: block;
+      width: clamp(24rem, 58vw, 70rem);
+      max-width: 62vw;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      line-height: 0;
+      cursor: pointer;
+      clip-path: polygon(
+        47.6% 17.4%, 46.3% 18.3%, 42% 19.2%, 40.6% 20.1%,
+        39.4% 21.1%, 38.7% 22%, 38% 22.9%, 37.2% 23.8%,
+        36.7% 24.8%, 36.3% 25.7%, 35.9% 26.6%, 35.7% 27.5%,
+        35.6% 28.5%, 35.4% 29.4%, 35.2% 30.3%, 35.2% 31.3%,
+        35% 32.2%, 35% 33.1%, 35% 34%, 35% 35%,
+        35% 35.9%, 35% 36.8%, 35.2% 37.7%, 35.4% 38.7%,
+        35.6% 39.6%, 35.9% 40.5%, 36.7% 41.4%, 40.9% 42.4%,
+        41.7% 42.6%, 43.9% 42.6%, 44.6% 42.4%, 53.1% 41.4%,
+        59.1% 40.5%, 59.6% 39.6%, 59.8% 38.7%, 60% 37.7%,
+        59.8% 36.8%, 59.8% 35.9%, 59.8% 35%, 60% 34%,
+        59.8% 33.1%, 60% 32.2%, 60% 31.3%, 60% 30.3%,
+        60% 29.4%, 60% 28.5%, 59.6% 27.5%, 58.9% 26.6%,
+        48.9% 25.7%, 48.9% 24.8%, 48.5% 23.8%, 48.3% 22.9%,
+        47.8% 22%, 47.4% 21.1%, 48% 20.1%, 48% 19.2%,
+        48% 18.3%, 47.8% 17.4%
+      );
+      transform-origin: 47.5% 30%;
+      transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .sign-button:hover,
+    .sign-button:focus-visible {
+      transform: scale(1.8);
+    }
+
+    .sign-button:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 4px;
+    }
+
+    .sign-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 90vh;
+      object-fit: contain;
+    }
+
+    .sign-button:hover .sign-image,
+    .sign-button:focus-visible .sign-image {
+      animation: sign-shake 900ms ease-out;
+    }
+
+    @keyframes sign-shake {
+      0%, 100% {
+        transform: translate(0) rotate(0);
+      }
+
+      12% {
+        transform: translate(-8px, 2px) rotate(-2.5deg);
+      }
+
+      24% {
+        transform: translate(8px, -2px) rotate(2.5deg);
+      }
+
+      36% {
+        transform: translate(-6px, 1px) rotate(-1.8deg);
+      }
+
+      50% {
+        transform: translate(5px, -1px) rotate(1.4deg);
+      }
+
+      68% {
+        transform: translate(-3px, 1px) rotate(-0.8deg);
+      }
+
+      84% {
+        transform: translate(2px, 0) rotate(0.4deg);
+      }
+    }
+
+    .horse-stick {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 1;
+      width: auto;
+      height: 75vh;
+      max-width: 100vw;
+      max-height: 75vh;
+      object-fit: contain;
+      transform-origin: 45.7% 93.45%;
+      animation: horse-stick-swing 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes horse-stick-swing {
+      from {
+        transform: translateY(7%) rotate(-55deg);
+      }
+
+      to {
+        transform: translateY(7%) rotate(55deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .horse-stick {
+        animation: none;
+      }
+
+      .sign-button {
+        transition: none;
+      }
+
+      .sign-button:hover .sign-image,
+      .sign-button:focus-visible .sign-image {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <img class="stage-image" src="images/new%20images/stage.jpg" alt="Stage">
+  <img class="horse-stick" src="images/new%20images/horsestick.png" alt="Horse stick">
+  <button class="sign-button" type="button" aria-label="Open character selection">
+    <img class="sign-image" src="images/new%20images/sign.png" alt="">
+  </button>
+  <script>
+    document.querySelector(".sign-button").addEventListener("click", () => {
+      window.location.assign("character-selection.html");
+    });
+  </script>
 </body>
 </html>
