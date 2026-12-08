@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <title>Red House 3D Animation</title>
+  <script src="../page-switcher.js" defer></script>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+  <main class="animation" aria-label="Red house animation; click the first piece to begin">
+    <div class="year-reveal" aria-hidden="true">
+      <span class="year-reveal__text">1962</span>
+    </div>
+    <div class="animation__stage" aria-hidden="true"></div>
+    <svg class="film-grain" aria-hidden="true" focusable="false">
+      <filter id="grain-filter">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.85"
+          numOctaves="2"
+          stitchTiles="stitch"
+        />
+        <feColorMatrix type="saturate" values="0" />
+      </filter>
+      <rect width="100%" height="100%" filter="url(#grain-filter)" />
+    </svg>
+    <form class="date-unlock" novalidate>
+      <label class="visually-hidden" for="unlock-date">Enter date</label>
+      <input
+        id="unlock-date"
+        name="date"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="4"
+        placeholder="DATE"
+        aria-describedby="date-unlock-status"
+      >
+      <button type="submit">Unlock</button>
+      <span class="date-unlock__status" id="date-unlock-status" aria-live="polite"></span>
+    </form>
+  </main>
+</body>
+</html>
