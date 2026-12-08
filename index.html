@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111111">
+  <title>Red House</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #f5f1e8;
+    }
+
+    body {
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      place-items: center;
+    }
+
+    main {
+      width: min(42rem, calc(100% - 3rem));
+      padding: 3rem 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      letter-spacing: -0.06em;
+    }
+
+    p {
+      color: #c4bfb5;
+      line-height: 1.6;
+    }
+
+    nav {
+      display: grid;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    a {
+      display: grid;
+      gap: 0.35rem;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid #625b50;
+      border-radius: 0.5rem;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    a:hover,
+    a:focus-visible {
+      border-color: #e8c58e;
+      background: #201d19;
+    }
+
+    a span {
+      color: #c4bfb5;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Red House</h1>
+    <p>Choose an experience to begin.</p>
+    <nav aria-label="Choose an experience">
+      <a href="./alexander%20immigration/index.html">
+        Red House 3D
+        <span>Explore the animation and unlock the racecourse.</span>
+      </a>
+      <a href="./charlie%20code/index.html">
+        Red House fragments
+        <span>Rearrange the room and discover the gate.</span>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>
