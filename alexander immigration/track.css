@@ -58,6 +58,37 @@ body {
   pointer-events: none;
 }
 
+.track__hand-cursor {
+  --dwell-progress: 0%;
+  position: fixed;
+  z-index: 5;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: conic-gradient(#e7c98e var(--dwell-progress), rgb(0 0 0 / 65%) 0);
+  box-shadow: 0 1px 8px rgb(0 0 0 / 80%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.track__hand-cursor::after {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #080a07;
+  content: "";
+}
+
+.track__hand-cursor[hidden] {
+  display: none;
+}
+
+body.is-hand-cursor-active,
+body.is-hand-cursor-active * {
+  cursor: none !important;
+}
+
 .track__header {
   position: absolute;
   top: clamp(24px, 5vh, 56px);
@@ -69,7 +100,7 @@ body {
 
 .track__back {
   display: inline-block;
-  margin-bottom: 38px;
+  margin-bottom: 10px;
   color: inherit;
   font-size: 13px;
   text-decoration: none;
@@ -82,27 +113,70 @@ body {
   text-underline-offset: 4px;
 }
 
-.track__eyebrow {
-  margin: 0 0 10px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-}
-
-.track__header h1 {
-  margin: 0;
-  font: 400 clamp(34px, 5vw, 58px)/1 Georgia, serif;
-  letter-spacing: -0.045em;
-}
-
 .track__status {
-  margin: 12px 0 0;
+  margin: 0;
   font-size: 13px;
+}
+
+.track__status[hidden] {
+  display: none;
 }
 
 .track__status.is-error {
   max-width: 360px;
   color: #ffe0d3;
+}
+
+.track__camera-controls {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 250px;
+  margin-top: 16px;
+  pointer-events: auto;
+}
+
+.track__camera-toggle {
+  padding: 9px 12px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 2px;
+  background: rgb(5 5 5 / 85%);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.track__camera-toggle:hover,
+.track__camera-toggle:focus-visible {
+  background: #292929;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.track__camera-toggle:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.track__camera-status {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.track__camera-preview {
+  display: block;
+  width: min(160px, 42vw);
+  aspect-ratio: 4 / 3;
+  border: 1px solid rgb(255 255 255 / 60%);
+  background: #050505;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.track__camera-preview[hidden] {
+  display: none;
 }
 
 .track__controls {
@@ -175,8 +249,10 @@ body {
 
 .track__dialogue-choices button:hover,
 .track__dialogue-choices button:focus-visible,
+.track__dialogue-choices button.is-hand-hovered,
 .track__dialogue-continue:hover,
-.track__dialogue-continue:focus-visible {
+.track__dialogue-continue:focus-visible,
+.track__dialogue-continue.is-hand-hovered {
   background: #292929;
   outline: 2px solid #fff;
   outline-offset: 2px;
@@ -188,7 +264,7 @@ body {
   }
 
   .track__back {
-    margin-bottom: 25px;
+    margin-bottom: 10px;
   }
 
   .track__controls {

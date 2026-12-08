@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#000000">
-  <title>On the track | Red House</title>
+  <title>Red House Racecourse</title>
   <link rel="stylesheet" href="track.css">
   <script type="importmap">
     {
@@ -19,13 +19,32 @@
   <main class="track__scene" aria-label="First-person view of the race track">
     <div class="track__canvas"></div>
     <span class="track__reticle" aria-hidden="true"></span>
+    <span class="track__hand-cursor" id="track-hand-cursor" aria-hidden="true" hidden></span>
     <header class="track__header">
-      <a class="track__back" href="./unlocked.html">← Choose destination</a>
-      <p class="track__eyebrow">RED HOUSE · 1962</p>
-      <h1>On the track</h1>
+      <a class="track__back" href="./unlocked.html">← Destinations</a>
       <p class="track__status" role="status">Loading the track…</p>
+      <section class="track__camera-controls" aria-label="Webcam hand tracking">
+        <button
+          class="track__camera-toggle"
+          id="track-camera-toggle"
+          type="button"
+          aria-pressed="false"
+        >Enable webcam hand tracking</button>
+        <p class="track__camera-status" id="track-camera-status" role="status" aria-live="polite">
+          Camera off. Video stays on this device.
+        </p>
+        <video
+          class="track__camera-preview"
+          id="track-camera-preview"
+          autoplay
+          muted
+          playsinline
+          aria-label="Mirrored webcam preview"
+          hidden
+        ></video>
+      </section>
     </header>
-    <p class="track__controls">Keep the white dot on a character for 3 seconds to speak <span>·</span> Press Q to cancel a zoom <span>·</span> Press B to lock/free the mouse <span>·</span> 125° horizontal and vertical range</p>
+    <p class="track__controls">Point with your index finger or move the mouse to look around <span>·</span> Hold the centre dot on a character for 3 seconds to talk <span>·</span> Q cancels a zoom <span>·</span> B toggles mouse lock</p>
     <section class="track__dialogue" aria-live="polite" aria-label="Character conversation" hidden>
       <p class="track__dialogue-speaker"></p>
       <p class="track__dialogue-text"></p>

@@ -13,9 +13,20 @@ const dialogueSpeaker = document.querySelector(".track__dialogue-speaker");
 const dialogueText = document.querySelector(".track__dialogue-text");
 const dialogueChoices = document.querySelector(".track__dialogue-choices");
 const dialogueContinue = document.querySelector(".track__dialogue-continue");
+const handCursor = document.querySelector("#track-hand-cursor");
+const cameraToggle = document.querySelector("#track-camera-toggle");
+const cameraStatus = document.querySelector("#track-camera-status");
+const cameraPreview = document.querySelector("#track-camera-preview");
 const imagePath = new URL("../alexander%20images/images/", import.meta.url).href;
 const assetPath = new URL("../alexanders%20assests/assets/", import.meta.url).href;
 const trackAssetPath = new URL("Git-transfer-assets/", assetPath).href;
+const handTrackingVersion = "0.10.21";
+const handTrackingBundleUrl =
+  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${handTrackingVersion}/vision_bundle.mjs`;
+const handTrackingWasmUrl =
+  `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${handTrackingVersion}/wasm`;
+const handTrackingModelUrl =
+  "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x000000);
 scene.fog = new THREE.Fog(0x000000, 27, 105);
@@ -56,6 +67,14 @@ let secondCharacterId = null;
 let dialogueTypingTimer = null;
 let cameraReturnPose = null;
 let afterCameraReturn = null;
+let touchLookPointerId = null;
+let handTrackingStream = null;
+let handLandmarker = null;
+let handTrackingFrame = null;
+let handTrackingActive = false;
+let hoveredDialogueButton = null;
+let dialogueButtonHoverStartedAt = null;
+const dialogueButtonDwellDuration = 3000;
 const viewHalfRange = THREE.MathUtils.degToRad(62.5);
 const characters = {
   lady: {
@@ -748,6 +767,193 @@ function rotateCamera(deltaX, deltaY) {
   );
 }
 
+function aimCameraAtTouch(clientX, clientY) {
+  if (cameraFocus || !dialoguePanel.hidden) return;
+  const bounds = renderer.domElement.getBoundingClientRect();
+  const horizontalPosition = THREE.MathUtils.clamp(
+    ((clientX - bounds.left) / bounds.width) * 2 - 1,
+    -1,
+    1
+  );
+  const verticalPosition = THREE.MathUtils.clamp(
+    ((clientY - bounds.top) / bounds.height) * 2 - 1,
+    -1,
+    1
+  );
+
+  camera.rotation.y = THREE.MathUtils.clamp(
+    initialYaw - horizontalPosition * viewHalfRange,
+    initialYaw - viewHalfRange,
+    initialYaw + viewHalfRange
+  );
+  camera.rotation.x = THREE.MathUtils.clamp(
+    initialPitch - verticalPosition * viewHalfRange,
+    Math.max(-Math.PI / 2 + 0.05, initialPitch - viewHalfRange),
+    Math.min(Math.PI / 2 - 0.05, initialPitch + viewHalfRange)
+  );
+}
+
+function resetDialogueHandCursor() {
+  hoveredDialogueButton?.classList.remove("is-hand-hovered");
+  hoveredDialogueButton = null;
+  dialogueButtonHoverStartedAt = null;
+  handCursor.hidden = true;
+  handCursor.style.setProperty("--dwell-progress", "0%");
+  document.body.classList.remove("is-hand-cursor-active");
+}
+
+function moveDialogueHandCursor(clientX, clientY) {
+  if (dialoguePanel.hidden) {
+    resetDialogueHandCursor();
+    return;
+  }
+
+  handCursor.hidden = false;
+  document.body.classList.add("is-hand-cursor-active");
+  handCursor.style.left = `${clientX}px`;
+  handCursor.style.top = `${clientY}px`;
+
+  const element = document.elementFromPoint(clientX, clientY);
+  const button = element?.closest("button");
+  const target = button && dialoguePanel.contains(button) && !button.hidden
+    ? button
+    : null;
+  if (target !== hoveredDialogueButton) {
+    hoveredDialogueButton?.classList.remove("is-hand-hovered");
+    hoveredDialogueButton = target;
+    dialogueButtonHoverStartedAt = target ? performance.now() : null;
+    target?.classList.add("is-hand-hovered");
+  }
+
+  if (!target || dialogueButtonHoverStartedAt === null) {
+    handCursor.style.setProperty("--dwell-progress", "0%");
+    return;
+  }
+
+  const progress = Math.min(
+    (performance.now() - dialogueButtonHoverStartedAt) / dialogueButtonDwellDuration,
+    1
+  );
+  handCursor.style.setProperty("--dwell-progress", `${progress * 100}%`);
+  if (progress === 1) {
+    target.click();
+    resetDialogueHandCursor();
+  }
+}
+
+function stopHandTracking(message = "Camera is off.") {
+  handTrackingActive = false;
+  if (handTrackingFrame !== null) {
+    window.cancelAnimationFrame(handTrackingFrame);
+    handTrackingFrame = null;
+  }
+  handTrackingStream?.getTracks().forEach((track) => track.stop());
+  handTrackingStream = null;
+  handLandmarker?.close();
+  handLandmarker = null;
+  cameraPreview.pause();
+  cameraPreview.srcObject = null;
+  cameraPreview.hidden = true;
+  resetDialogueHandCursor();
+  cameraToggle.textContent = "Enable webcam hand tracking";
+  cameraToggle.setAttribute("aria-pressed", "false");
+  cameraToggle.disabled = false;
+  cameraStatus.textContent = message;
+}
+
+function handTrackingErrorMessage(error) {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    return "Camera access needs HTTPS or localhost. Open this site securely and try again.";
+  }
+  if (error.name === "NotAllowedError" || error.name === "PermissionDeniedError") {
+    return "Camera permission was denied. Allow camera access in your browser settings, then try again.";
+  }
+  if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+    return "No camera was found on this device.";
+  }
+  return `Hand tracking could not start: ${error.message}`;
+}
+
+function setHandTrackingStatus(message) {
+  if (cameraStatus.textContent !== message) cameraStatus.textContent = message;
+}
+
+async function startHandTracking() {
+  cameraToggle.disabled = true;
+  setHandTrackingStatus("Requesting camera access…");
+
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Camera access requires HTTPS or localhost.");
+    }
+
+    handTrackingStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: "user" }
+    });
+    cameraPreview.srcObject = handTrackingStream;
+    cameraPreview.hidden = false;
+    await cameraPreview.play();
+
+    setHandTrackingStatus("Loading on-device hand tracking…");
+    const { FilesetResolver, HandLandmarker } = await import(handTrackingBundleUrl);
+    const vision = await FilesetResolver.forVisionTasks(handTrackingWasmUrl);
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: handTrackingModelUrl },
+      runningMode: "VIDEO",
+      numHands: 1
+    });
+
+    handTrackingActive = true;
+    cameraToggle.textContent = "Stop hand tracking";
+    cameraToggle.setAttribute("aria-pressed", "true");
+    setHandTrackingStatus("Camera on. Show your hand and point with your index finger.");
+
+    let lastVideoTime = -1;
+    function trackHand() {
+      if (!handTrackingActive || !handLandmarker) return;
+
+      if (
+        cameraPreview.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA
+        && cameraPreview.currentTime !== lastVideoTime
+      ) {
+        lastVideoTime = cameraPreview.currentTime;
+        try {
+          const result = handLandmarker.detectForVideo(cameraPreview, performance.now());
+          const indexFingerTip = result.landmarks?.[0]?.[8];
+          if (indexFingerTip) {
+            const bounds = renderer.domElement.getBoundingClientRect();
+            const fingerX = bounds.left + (1 - indexFingerTip.x) * bounds.width;
+            const fingerY = bounds.top + indexFingerTip.y * bounds.height;
+            if (dialoguePanel.hidden) {
+              resetDialogueHandCursor();
+              aimCameraAtTouch(fingerX, fingerY);
+              setHandTrackingStatus("Hand tracked. Move your index finger to look around.");
+            } else {
+              moveDialogueHandCursor(fingerX, fingerY);
+              setHandTrackingStatus("Point at a dialogue button and hold for 3 seconds.");
+            }
+          } else {
+            resetDialogueHandCursor();
+            setHandTrackingStatus("Camera on. Show your hand and point with your index finger.");
+          }
+        } catch (error) {
+          console.error("Webcam hand tracking failed.", error);
+          stopHandTracking(`Hand tracking stopped: ${error.message}`);
+          return;
+        }
+      }
+
+      handTrackingFrame = window.requestAnimationFrame(trackHand);
+    }
+
+    trackHand();
+  } catch (error) {
+    console.error("Unable to start webcam hand tracking.", error);
+    stopHandTracking(handTrackingErrorMessage(error));
+  }
+}
+
 function beginCameraFocus(intersection, time) {
   const originalPosition = camera.position.clone();
   const originalQuaternion = camera.quaternion.clone();
@@ -940,6 +1146,7 @@ function lockPointerToReticle() {
 
   const showError = (error) => {
     console.error("Could not lock the mouse to the track view.", error);
+    status.hidden = false;
     status.textContent = "Mouse lock failed. Click the scene or press B to try again.";
     status.classList.add("is-error");
   };
@@ -952,22 +1159,46 @@ function lockPointerToReticle() {
   }
 }
 
-renderer.domElement.addEventListener("pointerdown", () => {
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "touch") {
+    if (!ready || cameraFocus || !dialoguePanel.hidden || touchLookPointerId !== null) return;
+    event.preventDefault();
+    touchLookPointerId = event.pointerId;
+    renderer.domElement.setPointerCapture(event.pointerId);
+    aimCameraAtTouch(event.clientX, event.clientY);
+    return;
+  }
+
   lockPointerToReticle();
 });
 
 renderer.domElement.addEventListener("pointermove", (event) => {
-  if (ready && document.pointerLockElement === renderer.domElement) {
+  if (event.pointerId === touchLookPointerId) {
+    aimCameraAtTouch(event.clientX, event.clientY);
+  } else if (ready && document.pointerLockElement === renderer.domElement) {
     rotateCamera(event.movementX, event.movementY);
   }
 });
 
+function endTouchLook(event) {
+  if (event.pointerId === touchLookPointerId) touchLookPointerId = null;
+}
+
+renderer.domElement.addEventListener("pointerup", endTouchLook);
+renderer.domElement.addEventListener("pointercancel", endTouchLook);
+renderer.domElement.addEventListener("lostpointercapture", endTouchLook);
+
 document.addEventListener("pointerlockchange", () => {
   if (!ready) return;
+  if (!dialoguePanel.hidden) {
+    status.hidden = true;
+    return;
+  }
   status.classList.remove("is-error");
+  status.hidden = false;
   status.textContent = document.pointerLockElement === renderer.domElement
-    ? "Mouse locked to the white dot. Press B to free it."
-    : "Mouse free. Click the scene or press B to lock it to the white dot.";
+    ? "Mouse locked."
+    : "Mouse unlocked.";
 });
 
 document.addEventListener("keydown", (event) => {
@@ -988,9 +1219,18 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("pointerlockerror", () => {
   console.error("The browser could not lock the mouse to the track view.");
+  status.hidden = false;
   status.textContent = "Mouse lock failed. Click the scene or press B to try again.";
   status.classList.add("is-error");
 });
+cameraToggle.addEventListener("click", () => {
+  if (handTrackingActive) {
+    stopHandTracking();
+    return;
+  }
+  startHandTracking();
+});
+window.addEventListener("pagehide", () => stopHandTracking());
 window.addEventListener("resize", resize);
 resize();
 
@@ -1013,10 +1253,11 @@ Promise.all([loadTrackModel(), loadReference()])
   .then(async ([trackModel, reference]) => {
     await addReferenceBillboards(reference, trackModel);
     ready = true;
-    status.textContent = "Click the scene or press B to lock the mouse to the white dot.";
+    status.hidden = true;
   })
   .catch((error) => {
     console.error("Unable to initialize the track scene.", error);
+    status.hidden = false;
     status.textContent = "The track could not be loaded. Check the local server and asset files.";
     status.classList.add("is-error");
   });
